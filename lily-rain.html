@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lily Flower Rain 🌸</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: linear-gradient(180deg, #e0e0e0 0%, #cfcfcf 100%);
+        font-family: sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 900px;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 12px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        gap: 10px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      input[type="number"] {
+        width: 100px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+      }
+
+      button {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        background: linear-gradient(90deg, #6a11cb, #2575fc);
+        color: white;
+      }
+
+      button.secondary {
+        background: transparent;
+        color: #333;
+        border: 1px solid #ccc;
+      }
+
+      .stage {
+        position: relative;
+        height: 500px;
+        background: transparent;
+        overflow: hidden;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+      }
+
+      .petal {
+        position: absolute;
+        top: -200px;
+        pointer-events: none;
+        will-change: transform;
+        transform-origin: center;
+      }
+
+      .footer {
+        padding: 12px 20px;
+        font-size: 13px;
+        color: rgba(0, 0, 0, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <header>
+        <h1>🌸 Lily Flower Rain</h1>
+        <div class="controls">
+          <label for="count">Number of lilies:</label>
+          <input id="count" type="number" min="1" max="2000" value="40" />
+          <button id="start">Start Rain</button>
+          <button id="burst" class="secondary">Burst (+100)</button>
+          <button id="clear" class="secondary">Clear</button>
+        </div>
+      </header>
+      <div id="stage" class="stage"></div>
+      <div class="footer">
+        Tip: Change number then press Start. Click Burst to add more.
+      </div>
+    </div>
+
+    <!-- Accurate lily SVG -->
+    <svg style="display: none" aria-hidden="true">
+      <symbol
+        id="lily"
+        viewBox="0 0 200 200"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <!-- petals -->
+        <g>
+          <ellipse
+            cx="100"
+            cy="40"
+            rx="25"
+            ry="60"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+          <ellipse
+            cx="160"
+            cy="100"
+            rx="60"
+            ry="25"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+          <ellipse
+            cx="40"
+            cy="100"
+            rx="60"
+            ry="25"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+          <ellipse
+            cx="100"
+            cy="160"
+            rx="25"
+            ry="60"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+          <ellipse
+            cx="140"
+            cy="60"
+            rx="20"
+            ry="50"
+            transform="rotate(45 140 60)"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+          <ellipse
+            cx="60"
+            cy="60"
+            rx="20"
+            ry="50"
+            transform="rotate(-45 60 60)"
+            fill="#ffffff"
+            stroke="#d9d9d9"
+            stroke-width="2"
+          />
+        </g>
+        <!-- center -->
+        <circle cx="100" cy="100" r="12" fill="#ffcc33" />
+        <circle cx="100" cy="100" r="6" fill="#ff9933" />
+        <line
+          x1="100"
+          y1="100"
+          x2="100"
+          y2="70"
+          stroke="#ff9933"
+          stroke-width="3"
+        />
+        <line
+          x1="100"
+          y1="100"
+          x2="130"
+          y2="100"
+          stroke="#ff9933"
+          stroke-width="3"
+        />
+        <line
+          x1="100"
+          y1="100"
+          x2="70"
+          y2="100"
+          stroke="#ff9933"
+          stroke-width="3"
+        />
+        <line
+          x1="100"
+          y1="100"
+          x2="100"
+          y2="130"
+          stroke="#ff9933"
+          stroke-width="3"
+        />
+      </symbol>
+    </svg>
+
+    <script>
+      (function () {
+        const stage = document.getElementById("stage");
+        const startBtn = document.getElementById("start");
+        const burstBtn = document.getElementById("burst");
+        const clearBtn = document.getElementById("clear");
+        const countInput = document.getElementById("count");
+
+        const lilies = new Set();
+        let running = false;
+        let lastTime = performance.now();
+
+        const SIZE_MIN = 18;
+        const SIZE_MAX = 56;
+        const SPEED_MIN = 40;
+        const SPEED_MAX = 220;
+        const ROT_SPEED_MIN = -90;
+        const ROT_SPEED_MAX = 90;
+
+        function randRange(a, b) {
+          return a + Math.random() * (b - a);
+        }
+
+        function createLily() {
+          const wrapper = document.createElement("div");
+          wrapper.className = "petal";
+          const size = randRange(SIZE_MIN, SIZE_MAX);
+          wrapper.style.width = size + "px";
+          wrapper.style.height = size + "px";
+
+          const stageRect = stage.getBoundingClientRect();
+          const left = randRange(
+            -0.08 * stageRect.width,
+            stageRect.width * 1.08 - size
+          );
+          wrapper.style.left = left + "px";
+
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 200 200");
+          svg.setAttribute("width", "100%");
+          svg.setAttribute("height", "100%");
+          const use = document.createElementNS(ns, "use");
+          use.setAttributeNS("http://www.w3.org/1999/xlink", "href", "#lily");
+          svg.appendChild(use);
+          wrapper.appendChild(svg);
+
+          const x = left;
+          const y = randRange(-stageRect.height * 0.5, -20);
+          wrapper.dataset.x = x;
+          wrapper.dataset.y = y;
+          wrapper.dataset.vy = randRange(SPEED_MIN, SPEED_MAX);
+          wrapper.dataset.vx = randRange(-20, 20);
+          wrapper.dataset.rot = randRange(0, 360);
+          wrapper.dataset.vrot = randRange(ROT_SPEED_MIN, ROT_SPEED_MAX);
+          wrapper.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${wrapper.dataset.rot}deg)`;
+          wrapper.style.opacity = String(randRange(0.85, 1));
+
+          return wrapper;
+        }
+
+        function addLilies(n) {
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < n; i++) {
+            const el = createLily();
+            lilies.add(el);
+            frag.appendChild(el);
+          }
+          stage.appendChild(frag);
+          if (!running) {
+            running = true;
+            lastTime = performance.now();
+            requestAnimationFrame(loop);
+          }
+        }
+
+        function loop(now) {
+          const dt = Math.min(0.06, (now - lastTime) / 1000);
+          lastTime = now;
+          if (lilies.size === 0) {
+            running = false;
+            return;
+          }
+          const stageRect = stage.getBoundingClientRect();
+          const bottom = stageRect.height + 80;
+
+          for (const el of Array.from(lilies)) {
+            let x = parseFloat(el.dataset.x);
+            let y = parseFloat(el.dataset.y);
+            const vy = parseFloat(el.dataset.vy);
+            const vx = parseFloat(el.dataset.vx);
+            let rot = parseFloat(el.dataset.rot);
+            const vrot = parseFloat(el.dataset.vrot);
+
+            const wind = 30 * Math.sin(now / 1000 + x * 0.002);
+            x += (vx + wind * 0.02) * dt;
+            y += vy * dt;
+            rot += vrot * dt;
+
+            el.dataset.x = x;
+            el.dataset.y = y;
+            el.dataset.rot = rot;
+            el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
+
+            if (y > bottom || x < -200 || x > stageRect.width + 200) {
+              lilies.delete(el);
+              if (el.parentNode) el.parentNode.removeChild(el);
+            }
+          }
+          requestAnimationFrame(loop);
+        }
+
+        startBtn.addEventListener("click", () => {
+          const n = parseInt(countInput.value) || 0;
+          if (n > 0) addLilies(n);
+        });
+        burstBtn.addEventListener("click", () => addLilies(100));
+        clearBtn.addEventListener("click", () => {
+          for (const el of Array.from(lilies)) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }
+          lilies.clear();
+        });
+      })();
+    </script>
+  </body>
+</html>
